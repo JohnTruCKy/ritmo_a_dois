@@ -138,6 +138,33 @@
   .boas-vindas h1 { font-size: 30px; margin: 10px 0; }
   .escolha { display: grid; gap: 12px; margin-top: 26px; }
   .escolha button { padding: 20px; border-radius: 18px; color: #fff; font-size: 20px; font-weight: 800; }
+  /* sequência */
+  .seq { display: flex; gap: 14px; align-items: center; }
+  .seq-coroa { flex: none; width: 92px; height: 92px; display: flex; align-items: center; justify-content: center; }
+  .seq-info { flex: 1; min-width: 0; }
+  .seq-num { font-size: 34px; font-weight: 800; line-height: 1; }
+  .seq-num span { font-size: 15px; font-weight: 600; color: var(--sub); }
+  .seq-nivel { font-weight: 700; margin: 4px 0 8px; color: var(--c); }
+  .barra { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+  .barra i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #F5C542, #FB5607); }
+  .seq-status { margin-top: 12px; padding: 10px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+  .seq-status.pendente { background: #FFF1DC; color: #9A5B00; }
+  .seq-status.ok { background: #E2F5EB; color: #136B42; }
+  .seq-status.neutro { background: var(--bg); color: var(--sub); }
+  .escudos { display: flex; gap: 6px; align-items: center; }
+  .galeria { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; text-align: center; }
+  .galeria .item-c { font-size: 12px; color: var(--sub); }
+  .galeria .item-c b { display: block; color: var(--txt); font-size: 12px; margin-top: 4px; }
+  .galeria .bloq svg { filter: grayscale(1); opacity: .3; }
+  .bola.prot { background: #3A86FF; color: #fff; }
+  .chama { transform-origin: 32px 52px; animation: chama .7s ease-in-out infinite alternate; }
+  .chama.b { animation-duration: .55s; animation-delay: .2s; }
+  @keyframes chama { from { transform: scaleY(1) scaleX(1); } to { transform: scaleY(1.13) scaleX(.95); } }
+  .brilho { transform-box: fill-box; transform-origin: center; animation: brilho 1.8s ease-in-out infinite; }
+  .brilho.b { animation-delay: .6s; } .brilho.c { animation-delay: 1.2s; }
+  @keyframes brilho { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: 1; transform: scale(1); } }
+  .arcoiris { animation: arcoiris 5s linear infinite; }
+  @keyframes arcoiris { to { filter: hue-rotate(360deg); } }
   .confete { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 40; animation: cai 2.6s ease-in forwards; }
   @keyframes cai { to { transform: translateY(110vh) rotate(720deg); opacity: .6; } }
 </style>
@@ -272,12 +299,98 @@ function confete(cor) {
   }
 }
 
+// ------------------------------------------------------------ coroas da sequência
+
+let uidCoroa = 0;
+const COROA_BASE = 'M10 25 L21 36 L32 15 L43 36 L54 25 L50 48 H14 Z';
+function coroaSVG(nivel, tam) {
+  const u = 'c' + (++uidCoroa);
+  const pontas = (cor) => '<circle cx="10" cy="24" r="3.6" fill="' + cor + '"/><circle cx="32" cy="14" r="3.6" fill="' + cor + '"/><circle cx="54" cy="24" r="3.6" fill="' + cor + '"/>';
+  const gemas = (c1, c2, c3) => '<circle cx="22" cy="52" r="2.5" fill="' + c1 + '"/><circle cx="32" cy="52" r="2.9" fill="' + c2 + '"/><circle cx="42" cy="52" r="2.5" fill="' + c3 + '"/>';
+  const brilho = '<path class="brilho" d="M52 8 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill="#fff"/>' +
+    '<path class="brilho b" d="M8 40 l1.2 3 3 1.2 -3 1.2 -1.2 3 -1.2 -3 -3 -1.2 3 -1.2z" fill="#fff"/>' +
+    '<path class="brilho c" d="M40 6 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1z" fill="#fff"/>';
+  const chamas = '<defs><linearGradient id="' + u + 'f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#D00000"/><stop offset=".5" stop-color="#FB5607"/><stop offset="1" stop-color="#FFBE0B"/></linearGradient></defs>' +
+    '<path class="chama" d="M8 50 C2 38 8 30 10 20 C13 28 17 26 17 18 C22 26 24 16 27 6 C30 14 33 12 32 2 C38 10 40 16 39 22 C43 18 44 12 46 8 C49 16 51 22 50 28 C53 26 55 22 56 18 C60 30 62 40 56 50 Z" fill="url(#' + u + 'f)"/>' +
+    '<path class="chama b" d="M14 50 C10 42 14 36 16 30 C19 36 22 34 23 28 C27 34 30 26 32 20 C35 28 38 32 40 28 C42 34 46 36 48 30 C52 38 54 44 50 50 Z" fill="#FFBE0B" opacity=".85"/>';
+  const ouro = '<defs><linearGradient id="' + u + 'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE89A"/><stop offset="1" stop-color="#E0A526"/></linearGradient></defs>';
+  const coroaOuro = '<path d="' + COROA_BASE + '" fill="url(#' + u + 'g)" stroke="#B8860B" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<rect x="13" y="47" width="38" height="9" rx="2.5" fill="#D99A1B" stroke="#B8860B" stroke-width="1.2"/>' + pontas('#F5C542') +
+    '<path d="M16 46 L21 38 L26 44 Z" fill="#fff" opacity=".35"/>';
+  let corpo = '';
+  if (nivel <= 0) {
+    corpo = '<path d="' + COROA_BASE + '" fill="none" stroke="#B9B9C3" stroke-width="2.5" stroke-dasharray="4 3" stroke-linejoin="round"/><rect x="13" y="47" width="38" height="9" rx="2.5" fill="none" stroke="#B9B9C3" stroke-width="2.5" stroke-dasharray="4 3"/>';
+  } else if (nivel === 1) {
+    corpo = '<path d="' + COROA_BASE + '" fill="#E9C46A" stroke="#C9A13F" stroke-width="1.2" stroke-linejoin="round"/><rect x="13" y="47" width="38" height="9" rx="2.5" fill="#D4A940"/>' + pontas('#E9C46A');
+  } else if (nivel === 2) {
+    corpo = ouro + coroaOuro + gemas('#E63946', '#3A86FF', '#2A9D8F') + '<path class="brilho" d="M52 8 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill="#FFE89A"/>';
+  } else if (nivel === 3) {
+    corpo = chamas + ouro + coroaOuro + gemas('#E63946', '#FF8800', '#E63946');
+  } else if (nivel === 4) {
+    corpo = '<defs><linearGradient id="' + u + 'd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2FCFF"/><stop offset=".5" stop-color="#8ED8F8"/><stop offset="1" stop-color="#3A9BDC"/></linearGradient></defs>' +
+      '<path d="' + COROA_BASE + '" fill="url(#' + u + 'd)" stroke="#2B7FB8" stroke-width="1.2" stroke-linejoin="round"/>' +
+      '<path d="M10 25 L32 48 M32 15 L32 48 M54 25 L32 48 M21 36 L14 48 M43 36 L50 48" stroke="#fff" stroke-width=".9" opacity=".7"/>' +
+      '<rect x="13" y="47" width="38" height="9" rx="2.5" fill="#5BB8EC" stroke="#2B7FB8" stroke-width="1.2"/>' + pontas('#DFF6FF') + gemas('#fff', '#E0F7FF', '#fff') +
+      '<g fill="#7FD3F7">' + brilho.replace(/fill="#fff"/g, '') + '</g>';
+  } else if (nivel === 5) {
+    corpo = '<defs><radialGradient id="' + u + 'a"><stop offset="0" stop-color="#C77DFF" stop-opacity=".55"/><stop offset="1" stop-color="#C77DFF" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="' + u + 'r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6B81"/><stop offset=".55" stop-color="#C9184A"/><stop offset="1" stop-color="#800F2F"/></linearGradient></defs>' +
+      '<circle cx="32" cy="34" r="31" fill="url(#' + u + 'a)"/>' +
+      '<path d="' + COROA_BASE + '" fill="url(#' + u + 'r)" stroke="#F5C542" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<rect x="13" y="47" width="38" height="9" rx="2.5" fill="#F5C542" stroke="#B8860B" stroke-width="1.2"/>' + pontas('#F5C542') + gemas('#C9184A', '#7B2CBF', '#C9184A') + brilho;
+  } else {
+    corpo = chamas + '<defs><linearGradient id="' + u + 'l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5F6D"/><stop offset=".25" stop-color="#FFC371"/><stop offset=".5" stop-color="#7CFFCB"/><stop offset=".75" stop-color="#74C0FC"/><stop offset="1" stop-color="#B197FC"/></linearGradient></defs>' +
+      '<g class="arcoiris"><path d="' + COROA_BASE + '" fill="url(#' + u + 'l)" stroke="#F5C542" stroke-width="1.8" stroke-linejoin="round"/>' +
+      '<rect x="13" y="47" width="38" height="9" rx="2.5" fill="url(#' + u + 'l)" stroke="#F5C542" stroke-width="1.2"/></g>' + pontas('#fff') + gemas('#fff', '#F5C542', '#fff') + brilho;
+  }
+  return '<svg width="' + tam + '" height="' + tam + '" viewBox="0 0 64 64" style="overflow:visible">' + corpo + '</svg>';
+}
+
+function escudoSVG(ativo) {
+  return '<svg width="22" height="24" viewBox="0 0 22 24"><path d="M11 1 L20 4.5 V11 C20 17 16 21 11 23 C6 21 2 17 2 11 V4.5 Z" fill="' + (ativo ? '#3A86FF' : 'none') + '" stroke="' + (ativo ? '#2563C9' : '#C4C4CC') + '" stroke-width="1.6"/>' +
+    (ativo ? '<path d="M7 12 l3 3 5-6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' : '') + '</svg>';
+}
+
+function cartaoSequencia(p, meu) {
+  const st = p.streak;
+  if (!st) return '';
+  const niveis = est.niveisCoroa;
+  const atual = st.nivel > 0 ? niveis[st.nivel - 1] : null;
+  const prox = niveis[st.nivel] || null;
+  const baseMin = atual ? atual.min : 0;
+  const pct = prox ? Math.max(4, Math.round((st.dias - baseMin) / (prox.min - baseMin) * 100)) : 100;
+  let status = '', cls = 'neutro';
+  const quem = meu ? '' : esc(p.nome) + ': ';
+  if (st.hojeEstado === 'ok') { status = quem + 'Sequência garantida hoje.'; cls = 'ok'; }
+  else if (st.hojeEstado === 'pendente') {
+    status = st.dias > 0 ? quem + 'Cumpra a meta de hoje para a sequência continuar.' : quem + 'Cumpra a meta de hoje para começar uma sequência.';
+    cls = 'pendente';
+  } else if (st.hojeEstado === 'descanso') status = quem + 'Dia de descanso: a sequência continua.';
+  else status = st.dias > 0 ? quem + 'A sequência continua.' : quem + 'Cumpra a meta em um dia de treino para começar.';
+  let escudos = '';
+  for (let i = 0; i < est.protecoesSemana; i++) escudos += escudoSVG(i < st.protecoesRestantes);
+  const galeria = niveis.map((n, i) => '<div class="item-c' + (st.recorde >= n.min ? '' : ' bloq') + '">' + coroaSVG(i + 1, 46) + '<b>' + esc(n.nome) + '</b>' + n.min + (n.min === 1 ? ' dia' : ' dias') + '</div>').join('');
+  return '<div class="card"><div class="seq"><div class="seq-coroa">' + coroaSVG(st.nivel, 84) + '</div><div class="seq-info">' +
+    '<div class="seq-num">' + st.dias + ' <span>' + (st.dias === 1 ? 'dia de sequência' : 'dias de sequência') + '</span></div>' +
+    '<div class="seq-nivel">' + (atual ? esc(atual.nome) : 'Sem coroa ainda') + '</div>' +
+    '<div class="barra"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="sub" style="margin-top:6px">' + (prox ? 'Faltam ' + (prox.min - st.dias) + (prox.min - st.dias === 1 ? ' dia' : ' dias') + ' para a ' + esc(prox.nome.toLowerCase()) : 'Nível máximo alcançado!') + '</div></div></div>' +
+    '<div class="seq-status ' + cls + '">' + status + '</div>' +
+    '<div class="linha" style="margin-top:12px"><div><div style="font-weight:600;font-size:14px">Proteções da semana</div><div class="sub">Se faltar um dia de treino, uma é usada. Renova toda segunda.</div></div><div class="escudos">' + escudos + '</div></div>' +
+    '<details style="margin-top:12px"><summary>Ver todas as coroas · recorde: ' + st.recorde + (st.recorde === 1 ? ' dia' : ' dias') + '</summary><div class="galeria">' + galeria + '</div></details></div>';
+}
+
 function comemorarSeMudou(antes, depois) {
   if (!antes || !eu) return;
   const a = antes.pessoas[eu].hoje, d = depois.pessoas[eu].hoje;
   if (d.meta > 0 && d.cumpriu && !a.cumpriu) {
     confete(eu === 'joao' ? '#2E4A9A' : '#A57BE0');
-    setTimeout(() => toast('Meta de hoje cumprida!'), 300);
+    const sd = depois.pessoas[eu].streak;
+    setTimeout(() => toast('Meta de hoje cumprida!' + (sd ? ' Sequência: ' + sd.dias + (sd.dias === 1 ? ' dia' : ' dias') : '')), 300);
+  }
+  const na = antes.pessoas[eu].streak, nd = depois.pessoas[eu].streak;
+  if (na && nd && nd.nivel > na.nivel) {
+    setTimeout(() => { confete('#F5C542'); toast('Nova coroa: ' + depois.niveisCoroa[nd.nivel - 1].nome + '!'); }, 1200);
   }
   if (depois.lider === eu && antes.lider !== eu) setTimeout(() => toast('Você assumiu a liderança da semana!'), 1800);
 }
@@ -350,9 +463,11 @@ function telaPessoa(id) {
 
   html += '<div class="card hero">' + anel(h.minutos, h.meta, descanso) +
     '<div class="kpis"><div class="kpi"><b>' + h.kcal + '</b><span>kcal hoje</span></div>' +
-    '<div class="kpi"><b>' + p.sequencia + '</b><span>dias seguidos</span></div>' +
+    '<div class="kpi"><b>' + p.semana.minutos + '</b><span>min na semana</span></div>' +
     '<div class="kpi"><b>' + p.semana.pontos + '</b><span>pontos na semana</span></div>' +
     '<div class="kpi"><b>' + p.semana.diasCumpridos + '/' + p.semana.diasTreino + '</b><span>metas na semana</span></div></div></div>';
+
+  html += cartaoSequencia(p, meu);
 
   html += '<div class="frase"><small>' + (meu ? 'Para você' : 'Para ' + esc(p.nome)) + '</small>' + esc(p.frase) + '</div>';
 
@@ -395,12 +510,14 @@ function cartaoSemana(p) {
     if (d.data > est.hoje) cls = d.meta === 0 ? 'desc' : '';
     else if (d.meta === 0) cls = d.minutos > 0 ? 'ok' : 'desc';
     else if (d.cumpriu) { cls = 'ok'; txt = '✓'; }
+    else if (d.seqEstado === 'protegido') { cls = 'prot'; txt = 'P'; }
     else if (d.minutos > 0) cls = 'parcial';
     else if (d.data < est.hoje) cls = 'falhou';
     if (d.data === est.hoje) cls += ' hoje';
     return '<div><div class="dia">' + DIAS_CURTO[DIAS[i]] + '</div><div class="bola ' + cls + '">' + txt + '</div></div>';
   }).join('');
-  return '<div class="card"><h2>Esta semana</h2><div class="semana">' + bolas + '</div>' +
+  const legenda = p.semana.dias.some(d => d.seqEstado === 'protegido') ? '<div class="sub" style="margin-top:8px">P = dia salvo por uma proteção</div>' : '';
+  return '<div class="card"><h2>Esta semana</h2><div class="semana">' + bolas + '</div>' + legenda +
     '<div class="linha" style="margin-top:14px"><div class="sub">' + p.semana.minutos + ' min · ' + p.semana.kcal + ' kcal</div><div class="sub">meta atual ' + p.meta + ' min/dia</div></div></div>';
 }
 
@@ -465,7 +582,7 @@ function telaDisputa() {
   const lado = (p, cls) => '<div class="lado ' + cls + '"><div class="nome">' + esc(p.nome) + (est.lider === p.id ? COROA : '') + '</div>' +
     '<div class="pts">' + p.semana.pontos + ' <small>pts</small></div><dl>' +
     '<dt>Metas</dt><dd>' + p.semana.diasCumpridos + '/' + p.semana.diasTreino + '</dd>' +
-    '<dt>Sequência</dt><dd>' + p.sequencia + ' d</dd>' +
+    '<dt>Sequência</dt><dd style="display:flex;align-items:center;justify-content:flex-end;gap:4px">' + (p.streak ? coroaSVG(p.streak.nivel, 18) : '') + p.sequencia + ' d</dd>' +
     '<dt>Minutos</dt><dd>' + p.semana.minutos + '</dd>' +
     '<dt>Kcal</dt><dd>' + p.semana.kcal + '</dd>' +
     '<dt>Meta diária</dt><dd>' + p.meta + ' min</dd>' +
