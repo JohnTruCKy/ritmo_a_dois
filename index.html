@@ -299,7 +299,7 @@ function render() {
 
 function navegacao() {
   const b = (id, nome, cls) => '<button class="' + cls + (aba === id ? ' on' : '') + '" onclick="irPara(\'' + id + '\')"><span class="pt"></span>' + nome + (est.lider === id ? ' ' + COROA.replace('class="coroa"', 'class="coroa" style="width:14px;height:11px"') : '') + '</button>';
-  return '<nav>' + b('joao', 'João', 'j') + b('lelinha', 'Lelinha', 'l') + b('disputa', 'Disputa', 'd') + b('config', 'Ajustes', 'c') + '</nav>';
+  return '<nav>' + b('disputa', 'Disputa', 'd') + b('lelinha', 'Lelinha', 'l') + b('joao', 'João', 'j') + b('config', 'Ajustes', 'c') + '</nav>';
 }
 
 function irPara(a) { aba = a; confirmaExcluir = null; render(); window.scrollTo(0, 0); }
