@@ -555,30 +555,80 @@ function fecharFolha() {
   document.getElementById('veu').style.display = 'none';
 }
 
+let modoManual = 'duracao';
+
 function abrirManual() {
   const opts = Object.keys(est.atividades).map(t => '<option value="' + t + '"' + (t === tipoEscolhido[eu] ? ' selected' : '') + '>' + esc(est.atividades[t].nome) + '</option>').join('');
+  const cor = eu === 'joao' ? 'var(--joao)' : 'var(--lelinha)';
   abrirFolha('<h3>Lançar treino manualmente</h3><label>Exercício</label><select id="mTipo">' + opts + '</select>' +
     '<label>Data</label><input id="mData" type="date" value="' + est.hoje + '" max="' + est.hoje + '">' +
-    '<div class="dupla"><div><label>Início</label><input id="mIni" type="time"></div><div><label>Fim</label><input id="mFim" type="time"></div></div>' +
-    '<div class="sub" id="mPrev" style="margin:12px 0">Preencha início e fim.</div>' +
-    '<button class="btn" style="background:' + (eu === 'joao' ? 'var(--joao)' : 'var(--lelinha)') + '" onclick="salvarManual()">Salvar treino</button><button class="btn txt" style="width:100%" onclick="fecharFolha()">Fechar</button>');
-  ['mTipo', 'mIni', 'mFim'].forEach(id => document.getElementById(id).addEventListener('input', previaManual));
+    '<label>Como prefere informar?</label><div class="chips" id="mModo">' +
+      '<button class="chip" data-m="duracao" onclick="trocarModo(\'duracao\')">Só a duração</button>' +
+      '<button class="chip" data-m="horario" onclick="trocarModo(\'horario\')">Início e fim</button></div>' +
+    '<div id="blocoDur"><label>Duração (minutos)</label><input id="mDur" type="number" inputmode="numeric" min="1" max="300" placeholder="Ex.: 20">' +
+      '<div class="chips" style="margin-top:10px">' + [10, 15, 20, 30, 45, 60].map(n => '<button class="chip" onclick="durRapida(' + n + ')">' + n + ' min</button>').join('') + '</div>' +
+      '<label>Começou por volta de (opcional)</label><input id="mIniDur" type="time"></div>' +
+    '<div id="blocoHor"><div class="dupla"><div><label>Início</label><input id="mIni" type="time"></div><div><label>Fim</label><input id="mFim" type="time"></div></div></div>' +
+    '<div class="sub" id="mPrev" style="margin:12px 0"></div>' +
+    '<button class="btn" style="background:' + cor + '" onclick="salvarManual()">Salvar treino</button><button class="btn txt" style="width:100%" onclick="fecharFolha()">Fechar</button>');
+  ['mTipo', 'mIni', 'mFim', 'mDur', 'mIniDur'].forEach(id => document.getElementById(id).addEventListener('input', previaManual));
+  trocarModo(modoManual);
 }
+
+function trocarModo(m) {
+  modoManual = m;
+  document.querySelectorAll('#mModo .chip').forEach(b => {
+    const on = b.dataset.m === m;
+    b.classList.toggle('on', on);
+    b.style.background = on ? (eu === 'joao' ? 'var(--joao)' : 'var(--lelinha)') : '';
+  });
+  document.getElementById('blocoDur').style.display = m === 'duracao' ? '' : 'none';
+  document.getElementById('blocoHor').style.display = m === 'horario' ? '' : 'none';
+  previaManual();
+}
+
+function durRapida(n) { document.getElementById('mDur').value = n; previaManual(); }
 
 function minEntre(a, b) {
   if (!a || !b) return 0;
   const m = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
   let d = m(b) - m(a); if (d < 0) d += 1440; return d;
 }
+function somaHora(h, min) {
+  const t = ((+h.slice(0, 2) * 60 + +h.slice(3, 5) + min) % 1440 + 1440) % 1440;
+  return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+}
+function horaAgora() {
+  const d = new Date(Date.now() + skew);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+/** Devolve { inicio, fim, minutos } conforme o modo escolhido. */
+function horariosManual() {
+  if (modoManual === 'horario') {
+    const inicio = document.getElementById('mIni').value, fim = document.getElementById('mFim').value;
+    return { inicio, fim, minutos: minEntre(inicio, fim) };
+  }
+  const minutos = Math.round(+document.getElementById('mDur').value || 0);
+  if (minutos < 1) return { minutos: 0 };
+  let inicio = document.getElementById('mIniDur').value;
+  // sem hora informada: hoje, considera que terminou agora; outro dia, às 07:00
+  if (!inicio) inicio = document.getElementById('mData').value === est.hoje ? somaHora(horaAgora(), -minutos) : '07:00';
+  return { inicio, fim: somaHora(inicio, minutos), minutos };
+}
+
 function previaManual() {
-  const min = minEntre(document.getElementById('mIni').value, document.getElementById('mFim').value);
+  const h = horariosManual();
   const met = est.atividades[document.getElementById('mTipo').value].met;
-  document.getElementById('mPrev').textContent = min ? min + ' min ≈ ' + Math.round(met * est.pessoas[eu].peso * min / 60) + ' kcal' : 'Preencha início e fim.';
+  document.getElementById('mPrev').textContent = h.minutos
+    ? h.minutos + ' min ≈ ' + Math.round(met * est.pessoas[eu].peso * h.minutos / 60) + ' kcal' + (modoManual === 'duracao' ? ' · registra das ' + h.inicio + ' às ' + h.fim : '')
+    : (modoManual === 'duracao' ? 'Informe a duração.' : 'Preencha início e fim.');
 }
 async function salvarManual() {
-  const r = { tipo: document.getElementById('mTipo').value, data: document.getElementById('mData').value,
-              inicio: document.getElementById('mIni').value, fim: document.getElementById('mFim').value };
-  if (!r.inicio || !r.fim) return toast('Preencha início e fim');
+  const h = horariosManual();
+  if (!h.minutos) return toast(modoManual === 'duracao' ? 'Informe a duração' : 'Preencha início e fim');
+  if (h.minutos > 300) return toast('Máximo de 300 minutos');
+  const r = { tipo: document.getElementById('mTipo').value, data: document.getElementById('mData').value, inicio: h.inicio, fim: h.fim };
   try { await acao('registrarManual', eu, r); fecharFolha(); toast('Treino registrado'); } catch (e) {}
 }
 
