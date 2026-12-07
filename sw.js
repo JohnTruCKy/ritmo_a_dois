@@ -1,5 +1,5 @@
 // Service worker: guarda a "casca" do app para abrir rápido. Dados sempre vêm do servidor.
-const VERSAO = 'ritmo-a-dois-v5';
+const VERSAO = 'ritmo-a-dois-v6';
 const CASCA = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

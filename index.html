@@ -193,6 +193,16 @@ let tipoEscolhido = {};
 let confirmaExcluir = null;
 let onbSel = { atividades: [], dias: ['seg','ter','qua','qui','sex'] };
 
+/** Duração que se ajusta: 45s · 38min · 37:57 · 1h · 1h38 */
+function fmtDur(seg) {
+  seg = Math.max(0, Math.round(seg || 0));
+  const h = Math.floor(seg / 3600), m = Math.floor(seg % 3600 / 60), s = seg % 60;
+  if (h > 0) return h + 'h' + (m ? String(m).padStart(2, '0') : '');
+  if (m === 0) return s ? s + 's' : '0min';
+  return s ? m + ':' + String(s).padStart(2, '0') : m + 'min';
+}
+const segDe = x => (x && x.segundos != null) ? x.segundos : Math.round(((x && x.minutos) || 0) * 60);
+
 function lerLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function gravarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
@@ -430,13 +440,13 @@ function cabecalho(titulo, sub, coroa) {
   return '<header><div class="marca">Ritmo a Dois</div><h1>' + esc(titulo) + (coroa ? COROA : '') + '</h1><p>' + sub + '</p></header>';
 }
 
-function anel(min, meta, descanso) {
+function anel(min, meta, descanso, seg) {
   const r = 54, c = 2 * Math.PI * r;
   const pct = meta > 0 ? Math.min(min / meta, 1) : (min > 0 ? 1 : 0);
   const cor = pct >= 1 ? 'var(--ok)' : 'var(--c)';
   const centro = descanso && min === 0
     ? '<b style="font-size:16px">Descanso</b><span>sem meta hoje</span>'
-    : '<b>' + min + '</b><span>' + (meta > 0 ? 'de ' + meta + ' min' : 'min hoje') + '</span>';
+    : '<b style="font-size:' + (fmtDur(seg).length > 4 ? 24 : 30) + 'px">' + fmtDur(seg) + '</b><span>' + (meta > 0 ? 'de ' + meta + ' min' : 'hoje') + '</span>';
   return '<div class="anel"><svg width="128" height="128"><circle cx="64" cy="64" r="' + r + '" fill="none" stroke="var(--bg)" stroke-width="12"/>' +
     '<circle cx="64" cy="64" r="' + r + '" fill="none" stroke="' + cor + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - pct)) + '" style="transition:stroke-dashoffset .8s"/></svg>' +
     '<div class="centro">' + centro + '</div></div>';
@@ -461,9 +471,9 @@ function telaPessoa(id) {
   const subt = descanso ? 'Hoje: ' + nomeCat(h.planejado).toLowerCase() : 'Hoje: ' + nomeCat(h.planejado) + ' · meta ' + h.meta + ' min';
   let html = cabecalho(p.nome, subt, lider) + '<main>';
 
-  html += '<div class="card hero">' + anel(h.minutos, h.meta, descanso) +
+  html += '<div class="card hero">' + anel(h.minutos, h.meta, descanso, segDe(h)) +
     '<div class="kpis"><div class="kpi"><b>' + h.kcal + '</b><span>kcal hoje</span></div>' +
-    '<div class="kpi"><b>' + p.semana.minutos + '</b><span>min na semana</span></div>' +
+    '<div class="kpi"><b>' + fmtDur(segDe(p.semana)) + '</b><span>na semana</span></div>' +
     '<div class="kpi"><b>' + p.semana.pontos + '</b><span>pontos na semana</span></div>' +
     '<div class="kpi"><b>' + p.semana.diasCumpridos + '/' + p.semana.diasTreino + '</b><span>metas na semana</span></div></div></div>';
 
@@ -518,7 +528,7 @@ function cartaoSemana(p) {
   }).join('');
   const legenda = p.semana.dias.some(d => d.seqEstado === 'protegido') ? '<div class="sub" style="margin-top:8px">P = dia salvo por uma proteção</div>' : '';
   return '<div class="card"><h2>Esta semana</h2><div class="semana">' + bolas + '</div>' + legenda +
-    '<div class="linha" style="margin-top:14px"><div class="sub">' + p.semana.minutos + ' min · ' + p.semana.kcal + ' kcal</div><div class="sub">meta atual ' + p.meta + ' min/dia</div></div></div>';
+    '<div class="linha" style="margin-top:14px"><div class="sub">' + fmtDur(segDe(p.semana)) + ' · ' + p.semana.kcal + ' kcal</div><div class="sub">meta atual ' + p.meta + ' min/dia</div></div></div>';
 }
 
 function cartaoTreinosSemana(p, meu) {
@@ -528,7 +538,7 @@ function cartaoTreinosSemana(p, meu) {
   dias.forEach(d => {
     d.treinos.forEach(t => {
       const dia = d.data === est.hoje ? 'Hoje' : DIAS_CURTO[DIAS[p.semana.dias.findIndex(x => x.data === d.data)]];
-      html += '<div class="item"><div><b>' + esc(t.nome) + '</b><div class="sub">' + dia + ' · ' + esc(t.inicio) + '–' + esc(t.fim) + ' · ' + t.minutos + ' min · ' + t.kcal + ' kcal</div></div>' +
+      html += '<div class="item"><div><b>' + esc(t.nome) + '</b><div class="sub">' + dia + ' · ' + esc(t.inicio) + '–' + esc(t.fim) + ' · ' + fmtDur(segDe(t)) + ' · ' + t.kcal + ' kcal</div></div>' +
         (meu ? '<button class="x' + (confirmaExcluir === t.id ? ' confirma' : '') + '" onclick="excluir(\'' + t.id + '\')">' + (confirmaExcluir === t.id ? 'Confirmar' : 'Apagar') + '</button>' : '') + '</div>';
     });
   });
@@ -583,7 +593,7 @@ function telaDisputa() {
     '<div class="pts">' + p.semana.pontos + ' <small>pts</small></div><dl>' +
     '<dt>Metas</dt><dd>' + p.semana.diasCumpridos + '/' + p.semana.diasTreino + '</dd>' +
     '<dt>Sequência</dt><dd style="display:flex;align-items:center;justify-content:flex-end;gap:4px">' + (p.streak ? coroaSVG(p.streak.nivel, 18) : '') + p.sequencia + ' d</dd>' +
-    '<dt>Minutos</dt><dd>' + p.semana.minutos + '</dd>' +
+    '<dt>Tempo</dt><dd>' + fmtDur(segDe(p.semana)) + '</dd>' +
     '<dt>Kcal</dt><dd>' + p.semana.kcal + '</dd>' +
     '<dt>Meta diária</dt><dd>' + p.meta + ' min</dd>' +
     '<dt>Vitórias no mês</dt><dd>' + p.vitoriasMes + '</dd></dl></div>';
@@ -682,13 +692,16 @@ function abrirManual() {
     '<label>Como prefere informar?</label><div class="chips" id="mModo">' +
       '<button class="chip" data-m="duracao" onclick="trocarModo(\'duracao\')">Só a duração</button>' +
       '<button class="chip" data-m="horario" onclick="trocarModo(\'horario\')">Início e fim</button></div>' +
-    '<div id="blocoDur"><label>Duração (minutos)</label><input id="mDur" type="number" inputmode="numeric" min="1" max="300" placeholder="Ex.: 20">' +
+    '<div id="blocoDur"><label>Duração</label><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">' +
+      '<div><input id="mH" type="number" inputmode="numeric" min="0" max="5" placeholder="0"><div class="sub" style="text-align:center;margin-top:4px">horas</div></div>' +
+      '<div><input id="mM" type="number" inputmode="numeric" min="0" placeholder="0"><div class="sub" style="text-align:center;margin-top:4px">minutos</div></div>' +
+      '<div><input id="mS" type="number" inputmode="numeric" min="0" max="59" placeholder="0"><div class="sub" style="text-align:center;margin-top:4px">segundos</div></div></div>' +
       '<div class="chips" style="margin-top:10px">' + [10, 15, 20, 30, 45, 60].map(n => '<button class="chip" onclick="durRapida(' + n + ')">' + n + ' min</button>').join('') + '</div>' +
       '<label>Começou por volta de (opcional)</label><input id="mIniDur" type="time"></div>' +
     '<div id="blocoHor"><div class="dupla"><div><label>Início</label><input id="mIni" type="time"></div><div><label>Fim</label><input id="mFim" type="time"></div></div></div>' +
     '<div class="sub" id="mPrev" style="margin:12px 0"></div>' +
     '<button class="btn" style="background:' + cor + '" onclick="salvarManual()">Salvar treino</button><button class="btn txt" style="width:100%" onclick="fecharFolha()">Fechar</button>');
-  ['mTipo', 'mIni', 'mFim', 'mDur', 'mIniDur'].forEach(id => document.getElementById(id).addEventListener('input', previaManual));
+  ['mTipo', 'mIni', 'mFim', 'mH', 'mM', 'mS', 'mIniDur'].forEach(id => document.getElementById(id).addEventListener('input', previaManual));
   trocarModo(modoManual);
 }
 
@@ -704,7 +717,12 @@ function trocarModo(m) {
   previaManual();
 }
 
-function durRapida(n) { document.getElementById('mDur').value = n; previaManual(); }
+function durRapida(n) {
+  document.getElementById('mH').value = n >= 60 ? Math.floor(n / 60) : '';
+  document.getElementById('mM').value = n % 60 || (n >= 60 ? '' : n);
+  document.getElementById('mS').value = '';
+  previaManual();
+}
 
 function minEntre(a, b) {
   if (!a || !b) return 0;
@@ -720,32 +738,36 @@ function horaAgora() {
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-/** Devolve { inicio, fim, minutos } conforme o modo escolhido. */
+/** Devolve { inicio, fim, minutos, segundos } conforme o modo escolhido. */
 function horariosManual() {
   if (modoManual === 'horario') {
     const inicio = document.getElementById('mIni').value, fim = document.getElementById('mFim').value;
-    return { inicio, fim, minutos: minEntre(inicio, fim) };
+    const minutos = minEntre(inicio, fim);
+    return { inicio, fim, minutos, segundos: minutos * 60 };
   }
-  const minutos = Math.round(+document.getElementById('mDur').value || 0);
-  if (minutos < 1) return { minutos: 0 };
+  const v = id => Math.max(0, Math.floor(+document.getElementById(id).value || 0));
+  const segundos = v('mH') * 3600 + v('mM') * 60 + v('mS');   // aceita 90 min ou 1 h 30 — o total é o mesmo
+  if (segundos < 60) return { minutos: 0, segundos };
+  const minutos = Math.round(segundos / 60);
   let inicio = document.getElementById('mIniDur').value;
   // sem hora informada: hoje, considera que terminou agora; outro dia, às 07:00
   if (!inicio) inicio = document.getElementById('mData').value === est.hoje ? somaHora(horaAgora(), -minutos) : '07:00';
-  return { inicio, fim: somaHora(inicio, minutos), minutos };
+  return { inicio, fim: somaHora(inicio, minutos), minutos, segundos };
 }
 
 function previaManual() {
   const h = horariosManual();
   const met = est.atividades[document.getElementById('mTipo').value].met;
   document.getElementById('mPrev').textContent = h.minutos
-    ? h.minutos + ' min ≈ ' + Math.round(met * est.pessoas[eu].peso * h.minutos / 60) + ' kcal' + (modoManual === 'duracao' ? ' · registra das ' + h.inicio + ' às ' + h.fim : '')
-    : (modoManual === 'duracao' ? 'Informe a duração.' : 'Preencha início e fim.');
+    ? fmtDur(h.segundos) + ' ≈ ' + Math.round(met * est.pessoas[eu].peso * h.segundos / 3600) + ' kcal' + (modoManual === 'duracao' ? ' · registra das ' + h.inicio + ' às ' + h.fim : '')
+    : (modoManual === 'duracao' ? (h.segundos > 0 ? 'Mínimo de 1 minuto.' : 'Informe a duração.') : 'Preencha início e fim.');
 }
 async function salvarManual() {
   const h = horariosManual();
-  if (!h.minutos) return toast(modoManual === 'duracao' ? 'Informe a duração' : 'Preencha início e fim');
-  if (h.minutos > 300) return toast('Máximo de 300 minutos');
-  const r = { tipo: document.getElementById('mTipo').value, data: document.getElementById('mData').value, inicio: h.inicio, fim: h.fim };
+  if (!h.minutos) return toast(modoManual === 'duracao' ? 'Informe a duração (mínimo 1 min)' : 'Preencha início e fim');
+  if (h.segundos > 5 * 3600) return toast('Máximo de 5 horas');
+  const r = { tipo: document.getElementById('mTipo').value, data: document.getElementById('mData').value, inicio: h.inicio, fim: h.fim,
+              segundos: modoManual === 'duracao' ? h.segundos : null };
   try { await acao('registrarManual', eu, r); fecharFolha(); toast('Treino registrado'); } catch (e) {}
 }
 
