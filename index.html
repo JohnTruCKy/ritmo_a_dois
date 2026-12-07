@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Ritmo a Dois</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root {
+    --joao: #1B2A57; --joao-2: #2E4A9A; --joao-bg: #EEF2FA;
+    --lelinha: #7B4BC4; --lelinha-2: #A57BE0; --lelinha-bg: #F5EEFC;
+    --preto: #0E0E10; --preto-2: #2A2A30;
+    --ok: #1F9D61; --parcial: #E0A21B; --falhou: #D2495B;
+    --c: var(--preto); --c2: var(--preto-2); --bg: #F2F2F4;
+    --txt: #1B1B1F; --sub: #6B6B76; --card: #FFFFFF; --linha: #E4E4EA;
+  }
+  body.t-joao    { --c: var(--joao);    --c2: var(--joao-2);    --bg: var(--joao-bg); }
+  body.t-lelinha { --c: var(--lelinha); --c2: var(--lelinha-2); --bg: var(--lelinha-bg); }
+  body.t-disputa { --c: var(--preto);   --c2: #F5C542;          --bg: #121214; --txt: #F3F3F5; --sub: #A0A0AA; --card: #1C1C20; --linha: #2C2C33; }
+  body.t-config  { --c: var(--preto);   --c2: var(--preto-2);   --bg: #F2F2F4; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--txt);
+         min-height: 100vh; transition: background .25s; font-size: 15px; }
+  header { background: var(--c); color: #fff; padding: calc(22px + env(safe-area-inset-top)) 20px 26px; border-radius: 0 0 26px 26px; position: relative; }
+  body.t-disputa header { background: #000; border-bottom: 1px solid #222; }
+  header .marca { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .7; }
+  header h1 { margin: 6px 0 2px; font-size: 28px; display: flex; align-items: center; gap: 8px; }
+  header p { margin: 0; opacity: .85; font-size: 14px; }
+  .coroa { width: 26px; height: 20px; flex: none; }
+  main { padding: 16px 16px 100px; max-width: 560px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--sub); margin: 0 0 12px; font-weight: 600; }
+  .linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .sub { color: var(--sub); font-size: 13px; }
+  .grande { font-size: 22px; font-weight: 700; }
+  button { font: inherit; border: 0; cursor: pointer; }
+  .btn { background: var(--c); color: #fff; border-radius: 14px; padding: 15px 18px; font-weight: 700; font-size: 16px; width: 100%; }
+  .btn.sec { background: transparent; color: var(--c); border: 1.5px solid var(--c); }
+  .btn.txt { background: transparent; color: var(--sub); font-weight: 600; padding: 10px; }
+  .btn.ok { background: var(--ok); }
+  .btn:disabled { opacity: .5; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 9px 13px; border-radius: 999px; background: var(--bg); color: var(--txt); font-size: 14px; border: 1.5px solid transparent; }
+  .chip.on { background: var(--c); color: #fff; }
+  body.t-disputa .chip { background: #26262c; }
+
+  /* anel */
+  .hero { display: flex; align-items: center; gap: 18px; }
+  .anel { position: relative; width: 128px; height: 128px; flex: none; }
+  .anel svg { transform: rotate(-90deg); }
+  .anel .centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .anel .centro b { font-size: 30px; line-height: 1; }
+  .anel .centro span { font-size: 12px; color: var(--sub); margin-top: 4px; }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; flex: 1; }
+  .kpi b { display: block; font-size: 20px; }
+  .kpi span { font-size: 12px; color: var(--sub); }
+
+  .frase { background: var(--c); color: #fff; border-radius: 18px; padding: 16px 18px; margin-bottom: 14px; font-size: 16px; line-height: 1.4; font-weight: 500; }
+  .frase small { display: block; opacity: .7; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+
+  .timer { text-align: center; padding: 8px 0 4px; }
+  .timer .relogio { font-size: 52px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--c); letter-spacing: -1px; }
+  .timer .pulso { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--falhou); margin-right: 6px; animation: pulso 1.2s infinite; }
+  @keyframes pulso { 50% { opacity: .2; } }
+
+  .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+  .dia { font-size: 11px; color: var(--sub); }
+  .bola { width: 34px; height: 34px; border-radius: 50%; margin: 6px auto 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+          background: var(--bg); color: var(--sub); border: 2px solid transparent; }
+  .bola.ok { background: var(--ok); color: #fff; }
+  .bola.parcial { background: var(--parcial); color: #fff; }
+  .bola.falhou { background: #fff; border-color: var(--falhou); color: var(--falhou); }
+  .bola.hoje { border-color: var(--c); }
+  .bola.desc { background: transparent; border: 2px dashed var(--linha); }
+
+  .lista .item { display: flex; justify-content: space-between; align-items: center; padding: 11px 0; border-top: 1px solid var(--linha); gap: 10px; }
+  .lista .item:first-child { border-top: 0; }
+  .x { background: none; color: var(--sub); font-size: 13px; padding: 6px 8px; border-radius: 8px; }
+  .x.confirma { background: var(--falhou); color: #fff; }
+
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; display: flex; border-top: 1px solid #e6e6ea; padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+  body.t-disputa nav { background: #000; border-top-color: #222; }
+  nav button { flex: 1; background: none; padding: 10px 4px 12px; font-size: 12px; color: #8a8a94; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 600; }
+  nav button .pt { width: 22px; height: 6px; border-radius: 3px; background: currentColor; opacity: .35; }
+  nav button.on { color: var(--c); }
+  body.t-disputa nav button.on { color: #F5C542; }
+  nav button.on .pt { opacity: 1; }
+  nav .j .pt { background: var(--joao); } nav .l .pt { background: var(--lelinha); }
+
+  /* pista */
+  .pista { position: relative; padding: 14px 0 4px; }
+  .raia { position: relative; height: 64px; border-bottom: 2px dashed #34343c; margin-bottom: 6px; }
+  .raia:last-child { border-bottom: 0; }
+  .raia .chegada { position: absolute; right: 0; top: 8px; bottom: 8px; width: 12px;
+     background: repeating-linear-gradient(0deg, #fff 0 6px, #000 6px 12px); opacity: .8; border-radius: 2px; }
+  .corredor { position: absolute; top: 14px; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+     color: #fff; font-weight: 800; font-size: 16px; transition: left .9s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 0 3px #121214, 0 0 0 5px currentColor; }
+  .corredor.j { background: var(--joao-2); color: var(--joao-2); } .corredor.j span { color: #fff; }
+  .corredor.l { background: var(--lelinha-2); color: var(--lelinha-2); } .corredor.l span { color: #fff; }
+  .corredor .coroa { position: absolute; top: -22px; left: 7px; }
+  .placar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .placar .lado { border-radius: 16px; padding: 14px; }
+  .placar .lado.j { background: var(--joao); } .placar .lado.l { background: var(--lelinha); }
+  .placar .nome { font-weight: 800; font-size: 18px; display: flex; align-items: center; gap: 6px; color: #fff; }
+  .placar .pts { font-size: 34px; font-weight: 800; color: #fff; margin: 6px 0 8px; }
+  .placar .pts small { font-size: 13px; font-weight: 600; opacity: .7; }
+  .placar dl { margin: 0; display: grid; grid-template-columns: auto auto; gap: 4px 8px; font-size: 13px; color: rgba(255,255,255,.85); }
+  .placar dd { margin: 0; text-align: right; font-weight: 700; color: #fff; }
+
+  /* folha (modal) */
+  .veu { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 10; }
+  .folha { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; color: #1B1B1F; border-radius: 22px 22px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom));
+           max-height: 88vh; overflow: auto; transform: translateY(105%); transition: transform .25s; z-index: 11; max-width: 560px; margin: 0 auto; }
+  .folha.aberta { transform: none; }
+  .folha h3 { margin: 0 0 14px; font-size: 19px; }
+  label { display: block; font-size: 13px; color: #6B6B76; margin: 12px 0 6px; font-weight: 600; }
+  input, select { width: 100%; font: inherit; padding: 12px; border-radius: 12px; border: 1.5px solid #E0E0E6; background: #fff; color: #1B1B1F; font-size: 16px; }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px); background: #222; color: #fff; padding: 12px 18px; border-radius: 12px;
+           font-size: 14px; opacity: 0; transition: .25s; z-index: 20; max-width: 90%; text-align: center; pointer-events: none; }
+  .toast.on { opacity: 1; transform: translateX(-50%); }
+  .carregando { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--bg); z-index: 30; flex-direction: column; gap: 14px; color: var(--sub); }
+  .spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #ddd; border-top-color: #555; animation: gira 0.9s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  .ocupado { opacity: .6; pointer-events: none; }
+  .vazio { text-align: center; color: var(--sub); padding: 8px 0; font-size: 14px; }
+  .plano .item b { font-weight: 600; }
+  .tag { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--bg); color: var(--sub); font-weight: 600; }
+  .tag.hoje { background: var(--c); color: #fff; }
+  details summary { cursor: pointer; color: var(--sub); font-size: 13px; }
+  .boas-vindas { padding: 40px 22px; text-align: center; }
+  .boas-vindas h1 { font-size: 30px; margin: 10px 0; }
+  .escolha { display: grid; gap: 12px; margin-top: 26px; }
+  .escolha button { padding: 20px; border-radius: 18px; color: #fff; font-size: 20px; font-weight: 800; }
+  .confete { position: fixed; top: -12px; width: 9px; height: 14px; z-index: 40; animation: cai 2.6s ease-in forwards; }
+  @keyframes cai { to { transform: translateY(110vh) rotate(720deg); opacity: .6; } }
+</style>
+</head>
+<body class="t-config">
+<div class="carregando" id="carregando"><div class="spin"></div><div>Carregando…</div></div>
+<div id="app"></div>
+<div class="veu" id="veu" onclick="fecharFolha()"></div>
+<div class="folha" id="folha"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Endereço do servidor (Apps Script). Não é segredo: sem o código de acesso ele não entrega nada.
+const API = 'https://script.google.com/macros/s/AKfycbwZDROBFaSeSqUwnGAj-jqdDlrGqn-Y5cbAxk7PMu7iYAqsidIFd8mKr5USS6NHJ6TJGQ/exec';
+const PESSOA_INICIAL = (['joao', 'lelinha'].indexOf(new URLSearchParams(location.search).get('p')) >= 0) ? new URLSearchParams(location.search).get('p') : '';
+const DIAS = ['seg','ter','qua','qui','sex','sab','dom'];
+const DIAS_NOME = { seg:'Segunda', ter:'Terça', qua:'Quarta', qui:'Quinta', sex:'Sexta', sab:'Sábado', dom:'Domingo' };
+const DIAS_CURTO = { seg:'Seg', ter:'Ter', qua:'Qua', qui:'Qui', sex:'Sex', sab:'Sáb', dom:'Dom' };
+const NOMES = { joao: 'João', lelinha: 'Lelinha' };
+const COROA = '<svg class="coroa" viewBox="0 0 26 20"><path d="M2 6l5.5 5L13 2l5.5 9L24 6l-2.2 12H4.2z" fill="#F5C542" stroke="#B8860B" stroke-width="1.2" stroke-linejoin="round"/><circle cx="2" cy="5.5" r="1.8" fill="#F5C542"/><circle cx="13" cy="2" r="1.8" fill="#F5C542"/><circle cx="24" cy="5.5" r="1.8" fill="#F5C542"/></svg>';
+
+let est = null, skew = 0, timerInt = null;
+let eu = lerLocal('ritmo_eu');
+let aba = PESSOA_INICIAL || eu || 'disputa';
+let tipoEscolhido = {};
+let confirmaExcluir = null;
+let onbSel = { atividades: [], dias: ['seg','ter','qua','qui','sex'] };
+
+function lerLocal(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function gravarLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+let codigo = lerLocal('ritmo_codigo');
+let promptInstalar = null;
+
+async function chamar(fn, ...args) {
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ acao: fn, args, codigo }) });
+  } catch (e) { throw new Error('Sem conexão com o servidor. Confira a internet.'); }
+  let j;
+  try { j = await r.json(); } catch (e) { throw new Error('Resposta inesperada do servidor (' + r.status + ')'); }
+  if (!j.ok) { const e = new Error(j.erro || 'Erro'); e.codigoInvalido = !!j.codigoInvalido; throw e; }
+  return j.v;
+}
+
+async function acao(fn, ...args) {
+  document.getElementById('app').classList.add('ocupado');
+  try {
+    const antes = est;
+    const novo = await chamar(fn, ...args);
+    if (novo && novo.pessoas) { setEstado(novo); comemorarSeMudou(antes, novo); }
+    render();
+    return novo;
+  } catch (e) {
+    if (e.codigoInvalido) { try { localStorage.removeItem('ritmo_codigo'); } catch (x) {} codigo = null; telaCodigo(e.message); throw e; }
+    toast((e && e.message) || String(e));
+    throw e;
+  } finally {
+    document.getElementById('app').classList.remove('ocupado');
+  }
+}
+
+function setEstado(e) {
+  est = e; skew = e.agora - Date.now();
+  try { localStorage.setItem('ritmo_cache', JSON.stringify(e)); } catch (x) {}
+}
+
+function telaCodigo(msg) {
+  document.getElementById('carregando').style.display = 'none';
+  document.body.className = 't-config';
+  document.getElementById('app').innerHTML = '<div class="boas-vindas"><img src="icons/icon-192.png" width="88" height="88" alt="" style="border-radius:20px">' +
+    '<h1>Código de acesso</h1><p class="sub">Digite o código de 8 dígitos do Ritmo a Dois. Ele fica salvo neste celular.</p>' +
+    '<input id="codigoIn" type="password" inputmode="numeric" autocomplete="off" maxlength="12" style="text-align:center;font-size:24px;letter-spacing:6px;margin-top:20px">' +
+    '<div class="sub" style="color:var(--falhou);min-height:20px;margin:10px 0">' + esc(msg || '') + '</div>' +
+    '<button class="btn" onclick="entrarCodigo()">Entrar</button></div>';
+  setTimeout(() => { const i = document.getElementById('codigoIn'); if (i) { i.focus(); i.addEventListener('keydown', ev => { if (ev.key === 'Enter') entrarCodigo(); }); } }, 50);
+}
+
+async function entrarCodigo() {
+  const v = document.getElementById('codigoIn').value.trim();
+  if (!v) return;
+  codigo = v;
+  document.getElementById('app').classList.add('ocupado');
+  try {
+    setEstado(await chamar('getEstado'));
+    gravarLocal('ritmo_codigo', v);
+    document.getElementById('app').classList.remove('ocupado');
+    render();
+  } catch (e) {
+    document.getElementById('app').classList.remove('ocupado');
+    codigo = null;
+    telaCodigo(e.message);
+  }
+}
+
+async function carregar() {
+  if (!codigo) return telaCodigo();
+  // abre na hora com os últimos dados salvos, e atualiza em seguida
+  try {
+    const c = JSON.parse(localStorage.getItem('ritmo_cache') || 'null');
+    if (c && c.pessoas) { est = c; skew = 0; document.getElementById('carregando').style.display = 'none'; render(); }
+  } catch (x) {}
+  try {
+    setEstado(await chamar('getEstado'));
+    document.getElementById('carregando').style.display = 'none';
+    render();
+  } catch (e) {
+    if (e.codigoInvalido) { try { localStorage.removeItem('ritmo_codigo'); } catch (x) {} codigo = null; return telaCodigo(e.message); }
+    if (est) { toast(e.message); return; }
+    document.getElementById('carregando').innerHTML = '<div style="padding:20px;text-align:center">Não consegui carregar.<br><small>' + esc(e.message || e) + '</small><br><br><button class="btn" style="width:auto" onclick="location.reload()">Tentar de novo</button></div>';
+  }
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 3200);
+}
+
+function confete(cor) {
+  const cores = [cor, '#F5C542', '#ffffff', '#1F9D61'];
+  for (let i = 0; i < 60; i++) {
+    const c = document.createElement('div');
+    c.className = 'confete';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = cores[i % cores.length];
+    c.style.animationDelay = Math.random() * 0.6 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3500);
+  }
+}
+
+function comemorarSeMudou(antes, depois) {
+  if (!antes || !eu) return;
+  const a = antes.pessoas[eu].hoje, d = depois.pessoas[eu].hoje;
+  if (d.meta > 0 && d.cumpriu && !a.cumpriu) {
+    confete(eu === 'joao' ? '#2E4A9A' : '#A57BE0');
+    setTimeout(() => toast('Meta de hoje cumprida!'), 300);
+  }
+  if (depois.lider === eu && antes.lider !== eu) setTimeout(() => toast('Você assumiu a liderança da semana!'), 1800);
+}
+
+// ------------------------------------------------------------ render
+
+function render() {
+  clearInterval(timerInt);
+  const app = document.getElementById('app');
+  if (!eu) { document.body.className = 't-config'; app.innerHTML = telaBoasVindas(); return; }
+  document.body.className = 't-' + aba;
+  let corpo = '';
+  if (aba === 'joao' || aba === 'lelinha') corpo = telaPessoa(aba);
+  else if (aba === 'disputa') corpo = telaDisputa();
+  else corpo = telaConfig();
+  app.innerHTML = corpo + navegacao();
+  if (aba === eu && est.pessoas[eu].ativo) iniciarRelogio();
+}
+
+function navegacao() {
+  const b = (id, nome, cls) => '<button class="' + cls + (aba === id ? ' on' : '') + '" onclick="irPara(\'' + id + '\')"><span class="pt"></span>' + nome + (est.lider === id ? ' ' + COROA.replace('class="coroa"', 'class="coroa" style="width:14px;height:11px"') : '') + '</button>';
+  return '<nav>' + b('joao', 'João', 'j') + b('lelinha', 'Lelinha', 'l') + b('disputa', 'Disputa', 'd') + b('config', 'Ajustes', 'c') + '</nav>';
+}
+
+function irPara(a) { aba = a; confirmaExcluir = null; render(); window.scrollTo(0, 0); }
+
+function telaBoasVindas() {
+  return '<div class="boas-vindas"><div class="sub" style="letter-spacing:.14em;text-transform:uppercase">Ritmo a Dois</div>' +
+    '<h1>Quem está usando este celular?</h1><p class="sub">Isso define seu perfil, as ações que você pode fazer e as notificações. Dá para trocar depois em Ajustes.</p>' +
+    '<div class="escolha"><button style="background:var(--joao)" onclick="definirEu(\'joao\')">João</button>' +
+    '<button style="background:var(--lelinha)" onclick="definirEu(\'lelinha\')">Lelinha</button></div></div>';
+}
+
+function definirEu(p) { eu = p; gravarLocal('ritmo_eu', p); aba = p; render(); }
+
+function cabecalho(titulo, sub, coroa) {
+  return '<header><div class="marca">Ritmo a Dois</div><h1>' + esc(titulo) + (coroa ? COROA : '') + '</h1><p>' + sub + '</p></header>';
+}
+
+function anel(min, meta, descanso) {
+  const r = 54, c = 2 * Math.PI * r;
+  const pct = meta > 0 ? Math.min(min / meta, 1) : (min > 0 ? 1 : 0);
+  const cor = pct >= 1 ? 'var(--ok)' : 'var(--c)';
+  const centro = descanso && min === 0
+    ? '<b style="font-size:16px">Descanso</b><span>sem meta hoje</span>'
+    : '<b>' + min + '</b><span>' + (meta > 0 ? 'de ' + meta + ' min' : 'min hoje') + '</span>';
+  return '<div class="anel"><svg width="128" height="128"><circle cx="64" cy="64" r="' + r + '" fill="none" stroke="var(--bg)" stroke-width="12"/>' +
+    '<circle cx="64" cy="64" r="' + r + '" fill="none" stroke="' + cor + '" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - pct)) + '" style="transition:stroke-dashoffset .8s"/></svg>' +
+    '<div class="centro">' + centro + '</div></div>';
+}
+
+function nomeCat(c) {
+  if (c === 'descanso') return 'Descanso';
+  if (c === 'livre') return 'Livre (opcional)';
+  return est.categorias[c] || c;
+}
+
+function telaPessoa(id) {
+  const p = est.pessoas[id];
+  const meu = id === eu;
+  const lider = est.lider === id;
+  if (!p.onboarding) {
+    if (meu) return cabecalho('Oi, ' + p.nome, 'Vamos montar o seu treino', false) + '<main>' + telaOnboarding(p) + '</main>';
+    return cabecalho(p.nome, 'Ainda não respondeu o questionário', lider) + '<main><div class="card vazio">' + esc(p.nome) + ' ainda não montou o treino. Quando ' + (id === 'lelinha' ? 'ela' : 'ele') + ' abrir o app no celular, o questionário aparece.</div></main>';
+  }
+  const h = p.hoje;
+  const descanso = h.meta === 0;
+  const subt = descanso ? 'Hoje: ' + nomeCat(h.planejado).toLowerCase() : 'Hoje: ' + nomeCat(h.planejado) + ' · meta ' + h.meta + ' min';
+  let html = cabecalho(p.nome, subt, lider) + '<main>';
+
+  html += '<div class="card hero">' + anel(h.minutos, h.meta, descanso) +
+    '<div class="kpis"><div class="kpi"><b>' + h.kcal + '</b><span>kcal hoje</span></div>' +
+    '<div class="kpi"><b>' + p.sequencia + '</b><span>dias seguidos</span></div>' +
+    '<div class="kpi"><b>' + p.semana.pontos + '</b><span>pontos na semana</span></div>' +
+    '<div class="kpi"><b>' + p.semana.diasCumpridos + '/' + p.semana.diasTreino + '</b><span>metas na semana</span></div></div></div>';
+
+  html += '<div class="frase"><small>' + (meu ? 'Para você' : 'Para ' + esc(p.nome)) + '</small>' + esc(p.frase) + '</div>';
+
+  if (meu) html += cartaoTreino(p);
+  else if (p.ativo) html += '<div class="card"><div class="linha"><div><span class="timer"><span class="pulso"></span></span><b>' + esc(p.nome) + ' está treinando agora</b><div class="sub">' + esc(est.atividades[p.ativo.tipo].nome) + '</div></div></div></div>';
+
+  html += cartaoSemana(p);
+  html += cartaoTreinosSemana(p, meu);
+  html += cartaoPlano(p, meu);
+  return html + '</main>';
+}
+
+function cartaoTreino(p) {
+  if (p.ativo) {
+    const a = est.atividades[p.ativo.tipo];
+    return '<div class="card"><h2>Treino em andamento</h2><div class="timer"><div class="sub"><span class="pulso"></span>' + esc(a.nome) + '</div>' +
+      '<div class="relogio" id="relogio">00:00</div><div class="sub" id="kcalVivo">0 kcal</div></div>' +
+      '<div style="display:grid;gap:8px;margin-top:14px"><button class="btn ok" onclick="finalizar()">Finalizar treino</button>' +
+      '<button class="btn txt" onclick="cancelar()">Cancelar (não registra)</button></div></div>';
+  }
+  const pl = p.hoje.planejado;
+  const tipos = Object.keys(est.atividades);
+  const doPlano = tipos.filter(t => est.atividades[t].cat === pl);
+  const outros = tipos.filter(t => est.atividades[t].cat !== pl);
+  if (!tipoEscolhido[p.id] || !est.atividades[tipoEscolhido[p.id]]) tipoEscolhido[p.id] = doPlano[0] || 'caminhada_leve';
+  const chip = t => '<button class="chip' + (tipoEscolhido[p.id] === t ? ' on' : '') + '" onclick="escolherTipo(\'' + t + '\')">' + esc(est.atividades[t].nome) + '</button>';
+  const sel = tipoEscolhido[p.id];
+  const est15 = Math.round(est.atividades[sel].met * p.peso * (p.hoje.meta || p.meta) / 60);
+  return '<div class="card"><h2>Registrar treino</h2>' +
+    (doPlano.length ? '<div class="sub" style="margin-bottom:8px">Do seu plano de hoje</div><div class="chips">' + doPlano.map(chip).join('') + '</div>' : '') +
+    '<details style="margin:12px 0" ' + (doPlano.indexOf(sel) < 0 ? 'open' : '') + '><summary>Outros exercícios</summary><div class="chips" style="margin-top:10px">' + outros.map(chip).join('') + '</div></details>' +
+    '<div class="sub" style="margin-bottom:12px">' + (p.hoje.meta || p.meta) + ' min de ' + esc(est.atividades[sel].nome.toLowerCase()) + ' ≈ ' + est15 + ' kcal</div>' +
+    '<button class="btn" onclick="iniciar()">Iniciar</button>' +
+    '<button class="btn txt" style="width:100%;margin-top:4px" onclick="abrirManual()">Esqueci de cronometrar: lançar manualmente</button></div>';
+}
+
+function cartaoSemana(p) {
+  const bolas = p.semana.dias.map((d, i) => {
+    let cls = '', txt = d.data.slice(8);
+    if (d.data > est.hoje) cls = d.meta === 0 ? 'desc' : '';
+    else if (d.meta === 0) cls = d.minutos > 0 ? 'ok' : 'desc';
+    else if (d.cumpriu) { cls = 'ok'; txt = '✓'; }
+    else if (d.minutos > 0) cls = 'parcial';
+    else if (d.data < est.hoje) cls = 'falhou';
+    if (d.data === est.hoje) cls += ' hoje';
+    return '<div><div class="dia">' + DIAS_CURTO[DIAS[i]] + '</div><div class="bola ' + cls + '">' + txt + '</div></div>';
+  }).join('');
+  return '<div class="card"><h2>Esta semana</h2><div class="semana">' + bolas + '</div>' +
+    '<div class="linha" style="margin-top:14px"><div class="sub">' + p.semana.minutos + ' min · ' + p.semana.kcal + ' kcal</div><div class="sub">meta atual ' + p.meta + ' min/dia</div></div></div>';
+}
+
+function cartaoTreinosSemana(p, meu) {
+  const dias = p.semana.dias.filter(d => d.treinos.length).reverse();
+  let html = '<div class="card lista"><h2>Treinos da semana</h2>';
+  if (!dias.length) return html + '<div class="vazio">Nenhum treino ainda nesta semana.</div></div>';
+  dias.forEach(d => {
+    d.treinos.forEach(t => {
+      const dia = d.data === est.hoje ? 'Hoje' : DIAS_CURTO[DIAS[p.semana.dias.findIndex(x => x.data === d.data)]];
+      html += '<div class="item"><div><b>' + esc(t.nome) + '</b><div class="sub">' + dia + ' · ' + esc(t.inicio) + '–' + esc(t.fim) + ' · ' + t.minutos + ' min · ' + t.kcal + ' kcal</div></div>' +
+        (meu ? '<button class="x' + (confirmaExcluir === t.id ? ' confirma' : '') + '" onclick="excluir(\'' + t.id + '\')">' + (confirmaExcluir === t.id ? 'Confirmar' : 'Apagar') + '</button>' : '') + '</div>';
+    });
+  });
+  return html + '</div>';
+}
+
+function cartaoPlano(p, meu) {
+  const hojeK = DIAS[(new Date(est.hoje + 'T12:00:00').getDay() + 6) % 7];
+  let html = '<div class="card lista plano"><div class="linha"><h2 style="margin:0">Plano da semana</h2>' + (meu ? '<button class="x" onclick="abrirPlano()">Editar</button>' : '') + '</div><div style="margin-top:8px">';
+  DIAS.forEach(k => {
+    const c = p.plano[k] || 'livre';
+    const meta = (c === 'descanso' || c === 'livre') ? '' : p.meta + ' min';
+    html += '<div class="item"><div><b>' + DIAS_NOME[k] + '</b> ' + (k === hojeK ? '<span class="tag hoje">hoje</span>' : '') + '<div class="sub">' + esc(nomeCat(c)) + '</div></div><div class="sub">' + meta + '</div></div>';
+  });
+  return html + '</div></div>';
+}
+
+function telaOnboarding(p) {
+  const cats = Object.keys(est.categorias);
+  const chipA = c => '<button class="chip' + (onbSel.atividades.indexOf(c) >= 0 ? ' on' : '') + '" onclick="onbToggle(\'atividades\',\'' + c + '\')">' + esc(est.categorias[c]) + '</button>';
+  const chipD = d => '<button class="chip' + (onbSel.dias.indexOf(d) >= 0 ? ' on' : '') + '" onclick="onbToggle(\'dias\',\'' + d + '\')">' + DIAS_CURTO[d] + '</button>';
+  const meta = p.meta;
+  return '<div class="card"><h2>1. O que você gosta ou toparia fazer?</h2><div class="sub" style="margin-bottom:10px">Pode marcar várias. O foco é em casa ou na rua, nada de academia.</div><div class="chips">' + cats.map(chipA).join('') + '</div></div>' +
+    '<div class="card"><h2>2. Em quais dias dá para treinar?</h2><div class="sub" style="margin-bottom:10px">Os outros viram dia de descanso. Recomendo deixar pelo menos um.</div><div class="chips">' + DIAS.map(chipD).join('') + '</div></div>' +
+    '<div class="card"><h2>3. Sua meta inicial</h2><div class="grande">' + meta + ' min por dia de treino</div><div class="sub" style="margin-top:6px">Sobe cerca de 12% na semana seguinte se você cumprir a meta em 4 de 5 dias. Se não cumprir, ela fica igual, nunca diminui.</div></div>' +
+    '<button class="btn" onclick="concluirOnboarding()">Montar meu treino</button>';
+}
+
+function onbToggle(campo, v) {
+  const a = onbSel[campo]; const i = a.indexOf(v);
+  if (i >= 0) a.splice(i, 1); else a.push(v);
+  render();
+}
+
+async function concluirOnboarding() {
+  if (!onbSel.atividades.length) return toast('Escolha pelo menos uma atividade');
+  if (!onbSel.dias.length) return toast('Escolha pelo menos um dia');
+  const ordem = Object.keys(est.categorias);
+  onbSel.atividades.sort((a, b) => ordem.indexOf(a) - ordem.indexOf(b));
+  await acao('salvarOnboarding', eu, onbSel);
+  toast('Treino montado! Dá para editar no "Plano da semana".');
+}
+
+function telaDisputa() {
+  const j = est.pessoas.joao, l = est.pessoas.lelinha;
+  const max = Math.max(500, j.semana.pontos, l.semana.pontos) * 1.08;
+  const pos = pts => Math.max(6, Math.min(94, 6 + (pts / max) * 88));
+  const corredor = (p, cls) => '<div class="corredor ' + cls + '" style="left:' + pos(p.semana.pontos) + '%">' + (est.lider === p.id ? COROA : '') + '<span>' + p.nome[0] + '</span></div>';
+  let sub = est.lider ? NOMES[est.lider] + ' lidera a semana' : 'Empate técnico. Bora desempatar!';
+  if (!j.semana.pontos && !l.semana.pontos) sub = 'A semana começou zerada. Quem sai na frente?';
+  const lado = (p, cls) => '<div class="lado ' + cls + '"><div class="nome">' + esc(p.nome) + (est.lider === p.id ? COROA : '') + '</div>' +
+    '<div class="pts">' + p.semana.pontos + ' <small>pts</small></div><dl>' +
+    '<dt>Metas</dt><dd>' + p.semana.diasCumpridos + '/' + p.semana.diasTreino + '</dd>' +
+    '<dt>Sequência</dt><dd>' + p.sequencia + ' d</dd>' +
+    '<dt>Minutos</dt><dd>' + p.semana.minutos + '</dd>' +
+    '<dt>Kcal</dt><dd>' + p.semana.kcal + '</dd>' +
+    '<dt>Meta diária</dt><dd>' + p.meta + ' min</dd>' +
+    '<dt>Vitórias no mês</dt><dd>' + p.vitoriasMes + '</dd></dl></div>';
+  let hist = '';
+  if (est.historico.length) {
+    hist = '<div class="card lista"><h2>Semanas anteriores</h2>' + est.historico.slice().reverse().map(s => {
+      const v = s.joao && s.joao.venceu ? 'João' : (s.lelinha && s.lelinha.venceu ? 'Lelinha' : 'Empate');
+      const d = s.semana.split('-');
+      return '<div class="item"><div><b>Semana de ' + d[2] + '/' + d[1] + '</b><div class="sub">João ' + (s.joao ? s.joao.pontos : 0) + ' × ' + (s.lelinha ? s.lelinha.pontos : 0) + ' Lelinha</div></div><div>' + v + '</div></div>';
+    }).join('') + '</div>';
+  }
+  return cabecalho('Corrida da semana', sub, false) + '<main>' +
+    '<div class="card"><div class="pista"><div class="raia"><div class="chegada"></div>' + corredor(j, 'j') + '</div><div class="raia"><div class="chegada"></div>' + corredor(l, 'l') + '</div></div>' +
+    '<div class="sub" style="text-align:center;margin-top:4px">Quem tiver mais pontos no domingo leva a coroa da semana</div></div>' +
+    '<div class="placar">' + lado(j, 'j') + lado(l, 'l') + '</div><div style="height:14px"></div>' + hist +
+    '<div class="card"><details><summary>Como os pontos funcionam</summary><div class="sub" style="margin-top:10px;line-height:1.5">' +
+    'Cada um compete contra a própria meta, não contra os minutos do outro.<br>' +
+    '• Dia de treino: % da sua meta cumprida (até 120 pontos, então passar muito da meta não compensa faltar).<br>' +
+    '• +20 se fez o exercício planejado para o dia.<br>' +
+    '• Sequência de metas cumpridas: +5, +10, +15 e +20 a partir do 2º dia seguido.<br>' +
+    '• Dia de descanso ou livre: exercício vale até 50 pontos e não quebra a sequência.<br>' +
+    '• A semana vai de segunda a domingo. Na segunda, a meta de quem cumpriu 4 de 5 dias sobe ~12%.</div></details></div>' +
+    '</main>';
+}
+
+function telaConfig() {
+  const p = est.pessoas[eu];
+  return cabecalho('Ajustes', 'Este celular é de ' + NOMES[eu], false) + '<main>' +
+    '<div class="card"><h2>Este celular é de</h2><div class="chips"><button class="chip' + (eu === 'joao' ? ' on' : '') + '" onclick="definirEu(\'joao\')">João</button><button class="chip' + (eu === 'lelinha' ? ' on' : '') + '" onclick="definirEu(\'lelinha\')">Lelinha</button></div></div>' +
+    '<div class="card"><h2>Meus dados</h2><div class="dupla"><div><label>Peso (kg)</label><input id="cfPeso" type="number" inputmode="decimal" value="' + p.peso + '"></div>' +
+    '<div><label>Altura (m)</label><input id="cfAltura" type="number" step="0.01" inputmode="decimal" value="' + p.altura + '"></div></div>' +
+    '<div class="dupla"><div><label>Meta atual (min/dia)</label><input id="cfMeta" type="number" inputmode="numeric" value="' + p.meta + '"></div>' +
+    '<div><label>Teto da meta (min)</label><input id="cfMax" type="number" inputmode="numeric" value="' + p.metaMax + '"></div></div>' +
+    '<div class="sub" style="margin:10px 0 14px">O peso entra no cálculo das kcal. Atualize quando mudar.</div><button class="btn" onclick="salvarCfg()">Salvar</button></div>' +
+    '<div class="card"><h2>Notificações no celular</h2><div class="sub" style="line-height:1.5">1. Instale o app <b>ntfy</b> na Play Store.<br>2. No ntfy, toque em <b>+</b> e assine este tópico (copie exatamente):</div>' +
+    '<div style="margin:12px 0;padding:12px;background:var(--bg);border-radius:12px;font-family:monospace;font-size:14px;word-break:break-all" id="topico">' + esc(p.topico) + '</div>' +
+    '<div class="dupla"><button class="btn sec" onclick="copiarTopico()">Copiar tópico</button><button class="btn" onclick="testarNotif()">Testar</button></div>' +
+    '<div class="sub" style="margin-top:10px">Lembretes às 17:30 e às 19:30 (este só se a meta ainda não foi cumprida). Em dia de descanso não há lembrete.</div></div>' +
+    '<div class="card"><h2>Sobre as kcal</h2><div class="sub" style="line-height:1.5">Estimativa pelo método MET (Compendium of Physical Activities): kcal = MET × peso × horas. O erro pode chegar a 20–30% por pessoa. A sincronização automática com Samsung Health e Mi Fitness fica para a próxima etapa.</div></div>' +
+    '<div class="card"><h2>Instalar como app</h2>' + (promptInstalar ? '<button class="btn" onclick="instalar()">Instalar Ritmo a Dois</button>' :
+      '<div class="sub" style="line-height:1.5">No Chrome, toque nos três pontinhos e em <b>Instalar app</b> (ou <b>Adicionar à tela inicial → Instalar</b>). Se você já abriu pelo ícone, ele já está instalado.</div>') + '</div>' +
+    '<div class="card"><h2>Sair deste celular</h2><div class="sub" style="margin-bottom:12px">Apaga o código de acesso salvo aqui.</div><button class="btn sec" onclick="sairCodigo()">Esquecer código</button></div>' +
+    '</main>';
+}
+
+// ------------------------------------------------------------ ações
+
+function escolherTipo(t) { tipoEscolhido[eu] = t; render(); }
+async function iniciar() { await acao('iniciarTreino', eu, tipoEscolhido[eu]); }
+async function finalizar() { await acao('finalizarTreino', eu); }
+async function cancelar() {
+  if (confirmaExcluir !== 'cancelar') { confirmaExcluir = 'cancelar'; toast('Toque de novo em Cancelar para descartar o treino'); setTimeout(() => { if (confirmaExcluir === 'cancelar') confirmaExcluir = null; }, 4000); return; }
+  confirmaExcluir = null; await acao('cancelarTreino', eu);
+}
+async function excluir(id) {
+  if (confirmaExcluir !== id) { confirmaExcluir = id; render(); return; }
+  confirmaExcluir = null; await acao('excluirTreino', id); toast('Treino apagado');
+}
+
+function iniciarRelogio() {
+  const p = est.pessoas[eu];
+  const met = est.atividades[p.ativo.tipo].met;
+  const tick = () => {
+    const ms = Date.now() + skew - p.ativo.inicio;
+    const s = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
+    const el = document.getElementById('relogio');
+    if (!el) return;
+    el.textContent = (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+    const falta = Math.max(0, p.hoje.meta - p.hoje.minutos - Math.floor(s / 60));
+    document.getElementById('kcalVivo').textContent = '≈ ' + Math.round(met * p.peso * s / 3600) + ' kcal' + (p.hoje.meta > 0 ? (falta > 0 ? ' · faltam ' + falta + ' min para a meta' : ' · meta alcançada!') : '');
+  };
+  tick();
+  timerInt = setInterval(tick, 1000);
+}
+
+function abrirFolha(html) {
+  document.getElementById('folha').innerHTML = html;
+  document.getElementById('veu').style.display = 'block';
+  const f = document.getElementById('folha');
+  void f.offsetHeight; // força o navegador a aplicar o estado inicial antes de animar
+  f.classList.add('aberta');
+}
+function fecharFolha() {
+  document.getElementById('folha').classList.remove('aberta');
+  document.getElementById('veu').style.display = 'none';
+}
+
+function abrirManual() {
+  const opts = Object.keys(est.atividades).map(t => '<option value="' + t + '"' + (t === tipoEscolhido[eu] ? ' selected' : '') + '>' + esc(est.atividades[t].nome) + '</option>').join('');
+  abrirFolha('<h3>Lançar treino manualmente</h3><label>Exercício</label><select id="mTipo">' + opts + '</select>' +
+    '<label>Data</label><input id="mData" type="date" value="' + est.hoje + '" max="' + est.hoje + '">' +
+    '<div class="dupla"><div><label>Início</label><input id="mIni" type="time"></div><div><label>Fim</label><input id="mFim" type="time"></div></div>' +
+    '<div class="sub" id="mPrev" style="margin:12px 0">Preencha início e fim.</div>' +
+    '<button class="btn" style="background:' + (eu === 'joao' ? 'var(--joao)' : 'var(--lelinha)') + '" onclick="salvarManual()">Salvar treino</button><button class="btn txt" style="width:100%" onclick="fecharFolha()">Fechar</button>');
+  ['mTipo', 'mIni', 'mFim'].forEach(id => document.getElementById(id).addEventListener('input', previaManual));
+}
+
+function minEntre(a, b) {
+  if (!a || !b) return 0;
+  const m = s => +s.slice(0, 2) * 60 + +s.slice(3, 5);
+  let d = m(b) - m(a); if (d < 0) d += 1440; return d;
+}
+function previaManual() {
+  const min = minEntre(document.getElementById('mIni').value, document.getElementById('mFim').value);
+  const met = est.atividades[document.getElementById('mTipo').value].met;
+  document.getElementById('mPrev').textContent = min ? min + ' min ≈ ' + Math.round(met * est.pessoas[eu].peso * min / 60) + ' kcal' : 'Preencha início e fim.';
+}
+async function salvarManual() {
+  const r = { tipo: document.getElementById('mTipo').value, data: document.getElementById('mData').value,
+              inicio: document.getElementById('mIni').value, fim: document.getElementById('mFim').value };
+  if (!r.inicio || !r.fim) return toast('Preencha início e fim');
+  try { await acao('registrarManual', eu, r); fecharFolha(); toast('Treino registrado'); } catch (e) {}
+}
+
+function abrirPlano() {
+  const p = est.pessoas[eu];
+  const opcoes = sel => ['livre', 'descanso'].concat(Object.keys(est.categorias)).map(c => '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>' + esc(nomeCat(c)) + '</option>').join('');
+  abrirFolha('<h3>Editar plano da semana</h3><div class="sub">"Livre" e "Descanso" não têm meta. Exercício nesses dias ainda vale pontos.</div>' +
+    DIAS.map(k => '<label>' + DIAS_NOME[k] + '</label><select id="pl_' + k + '">' + opcoes(p.plano[k] || 'livre') + '</select>').join('') +
+    '<div style="height:14px"></div><button class="btn" style="background:' + (eu === 'joao' ? 'var(--joao)' : 'var(--lelinha)') + '" onclick="salvarPlanoUI()">Salvar plano</button>' +
+    '<button class="btn txt" style="width:100%" onclick="refazerQuestionario()">Refazer o questionário</button>');
+}
+async function salvarPlanoUI() {
+  const plano = {}; DIAS.forEach(k => plano[k] = document.getElementById('pl_' + k).value);
+  try { await acao('salvarPlano', eu, plano); fecharFolha(); toast('Plano salvo'); } catch (e) {}
+}
+function refazerQuestionario() {
+  const p = est.pessoas[eu];
+  onbSel = { atividades: p.atividades.slice(), dias: p.dias.slice() };
+  est.pessoas[eu].onboarding = false;
+  fecharFolha(); render();
+}
+
+async function salvarCfg() {
+  try {
+    await acao('salvarConfig', eu, { peso: document.getElementById('cfPeso').value, altura: document.getElementById('cfAltura').value,
+      meta: document.getElementById('cfMeta').value, metaMax: document.getElementById('cfMax').value });
+    toast('Dados salvos');
+  } catch (e) {}
+}
+function copiarTopico() {
+  const t = est.pessoas[eu].topico;
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Tópico copiado'), () => toast('Selecione e copie o texto'));
+  else toast('Selecione e copie o texto');
+}
+async function testarNotif() {
+  try { await chamar('testarNotificacao', eu); toast('Enviada. Deve aparecer em alguns segundos.'); }
+  catch (e) { toast(e.message || String(e)); }
+}
+
+function sairCodigo() {
+  try { localStorage.removeItem('ritmo_codigo'); localStorage.removeItem('ritmo_cache'); } catch (x) {}
+  codigo = null; est = null; telaCodigo();
+}
+async function instalar() {
+  if (!promptInstalar) return;
+  promptInstalar.prompt();
+  await promptInstalar.userChoice;
+  promptInstalar = null; render();
+}
+window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); promptInstalar = ev; if (est && codigo) render(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// atualiza sozinho ao voltar para o app
+document.addEventListener('visibilitychange', () => { if (!document.hidden && est && codigo) chamar('getEstado').then(e => { setEstado(e); render(); }).catch(() => {}); });
+
+carregar();
+</script>
+</body>
+</html>
